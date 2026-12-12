@@ -732,6 +732,6 @@ Muchos recursos tienen un indicador de estado. Si acabas de crear el cluster y l
 
 ---
 
-➡️ **Siguiente:** [Parte 2 — Del contenedor a la nube con Amazon ECR y ECS](../workshop-ecs/README.md)
+➡️ **Siguiente:** [Parte 2 — Del contenedor a la nube con Amazon ECR y ECS](../workshop-piura-ecs/README.md)
 
 #AWSUserGroupPiura #AWSCommunity #Docker #Containers
