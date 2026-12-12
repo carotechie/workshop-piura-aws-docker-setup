@@ -385,16 +385,14 @@ flowchart LR
 
 ### 5.1 Descargar el código
 
-```bash
-git clone https://github.com/carotechie/workshop-aws-docker-setup
-cd workshop-aws-docker-setup
-```
-
-Luego, para la Parte 2 también necesitarás:
+El código del juego (carpeta `app/`) está en el repositorio de la **Parte 2**. Clónalo y entra a la carpeta `app`:
 
 ```bash
-git clone https://github.com/carotechie/workshop-ecs
+git clone https://github.com/carotechie/workshop-piura-ecs
+cd workshop-piura-ecs/app
 ```
+
+> 📍 **Todos los comandos `docker build` de esta guía se ejecutan desde `workshop-piura-ecs/app`**, donde están el `Dockerfile`, `server.js`, `package.json` y `public/`. Si ejecutas `docker build` en otra carpeta verás errores como `failed to read dockerfile` o `COPY failed`.
 
 Ábrelo en VS Code:
 
@@ -402,7 +400,7 @@ git clone https://github.com/carotechie/workshop-ecs
 code .
 ```
 
-Estructura:
+Estructura de `app/`:
 
 ```text
 app/
@@ -431,18 +429,40 @@ La app es un servidor **Node.js + Express** que:
 ### 5.3 Leer el Dockerfile
 
 ```dockerfile
-FROM node:24-alpine                       # 1. Imagen base: Node 24 sobre Alpine Linux
-WORKDIR /app                              # 2. Carpeta de trabajo
-COPY package.json package-lock.json ./    # 3. Primero solo las dependencias…
-RUN npm ci --omit=dev && npm cache clean --force   #    …y las instalamos (capa en caché)
-COPY server.js ./                         # 4. Luego el código
+# 1. Imagen base: Node 24 sobre Alpine Linux
+FROM node:24-alpine
+
+# 2. Carpeta de trabajo
+WORKDIR /app
+
+# 3. Primero solo las dependencias… y las instalamos (capa en caché)
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+
+# 4. Luego el código
+COPY server.js ./
 COPY public ./public
-ENV NODE_ENV=production PORT=3000 APP_VERSION=v1   # 5. Variables de entorno
-EXPOSE 3000                               # 6. Puerto de la app
-USER node                                 # 7. No corremos como root
-HEALTHCHECK ... CMD wget -qO- http://localhost:3000/health || exit 1   # 8. Chequeo de salud
-CMD ["node", "server.js"]                 # 9. Comando de arranque
+
+# 5. Variables de entorno
+ENV NODE_ENV=production \
+    PORT=3000 \
+    APP_VERSION=v1
+
+# 6. Puerto de la app
+EXPOSE 3000
+
+# 7. No corremos como root
+USER node
+
+# 8. Chequeo de salud
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+  CMD wget -qO- http://localhost:3000/health || exit 1
+
+# 9. Comando de arranque
+CMD ["node", "server.js"]
 ```
+
+> ⚠️ **Si copias este Dockerfile a mano:** en un Dockerfile los comentarios (`#`) van **en su propia línea**, nunca al final de una instrucción. Un `# comentario` después de `ENV` o `EXPOSE` hace que Docker falle con `Syntax error - can't find = in "#"`. Lo más fácil es usar el que ya viene en la carpeta `app/`.
 
 > 💡 **¿Por qué copiamos `package.json` antes que el código?** Si solo cambias `game.js`, Docker reutiliza la capa de `npm ci` desde la caché y el build tarda segundos en lugar de minutos.
 
