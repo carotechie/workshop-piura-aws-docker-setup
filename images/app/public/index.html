@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#1b2a41" />
+  <title>Corre Piura 🌊</title>
+  <meta name="description" content="Corre Piura: escapa de la crecida del río saltando algarrobos, casas y burritos." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥭</text></svg>" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Full-screen game stage -->
+  <div class="stage" id="stage">
+    <canvas id="game" aria-label="Corre Piura"></canvas>
+
+    <div class="hud" id="hud" hidden>
+      <div class="hud-left">
+        <span class="hud-item">📏 <b id="hudMeters">0</b> m</span>
+        <span class="hud-item">🥭 <b id="hudMangos">0</b></span>
+        <span class="hud-item">🏆 <b id="hudBest">0</b></span>
+      </div>
+      <div class="hud-right danger">
+        <span data-i18n="water">Agua</span>
+        <span class="bar"><span id="dangerBar"></span></span>
+        <button id="fsBtn" class="fs" type="button" aria-label="Pantalla completa" title="Pantalla completa">⛶</button>
+      </div>
+    </div>
+
+    <section class="overlay" id="startScreen">
+      <div class="overlay-box">
+        <h1>Corre Piura <span class="wave">🌊</span></h1>
+        <p class="subtitle" data-i18n="subtitle">¡Escapa de la crecida del río Piura!</p>
+        <p class="howto" data-i18n="howto">Salta algarrobos, casas y burritos. Recoge mangos. Si chocas, el agua se acerca…</p>
+        <label class="field">
+          <span data-i18n="name">Tu nombre</span>
+          <input id="playerName" maxlength="20" autocomplete="off" placeholder="Piurano/a" />
+        </label>
+        <div class="chars" role="radiogroup">
+          <button type="button" class="char selected" data-char="chico" role="radio" aria-checked="true">🧒 <span data-i18n="boy">Muñequito</span></button>
+          <button type="button" class="char" data-char="chica" role="radio" aria-checked="false">👧 <span data-i18n="girl">Muñequita</span></button>
+        </div>
+        <button id="playBtn" class="play" type="button" data-i18n="play">¡Jugar!</button>
+        <p class="keys" data-i18n="keys">Espacio / ↑ / toque = saltar · Doble salto en el aire · P = pausa</p>
+        <button id="langBtn" class="lang" type="button" aria-label="Change language">EN</button>
+      </div>
+    </section>
+
+    <section class="overlay" id="overScreen" hidden>
+      <div class="overlay-box">
+        <h2 data-i18n="caught">¡Te alcanzó el agua!</h2>
+        <p class="big"><span data-i18n="score">Puntaje</span>: <b id="finalScore">0</b></p>
+        <p><span id="finalMeters">0</span> m &nbsp;·&nbsp; 🥭 <span id="finalMangos">0</span></p>
+        <p class="record" id="newRecord" hidden data-i18n="newRecord">¡Nuevo récord! 🎉</p>
+        <button id="againBtn" class="play" type="button" data-i18n="again">Jugar otra vez</button>
+      </div>
+    </section>
+
+    <section class="overlay small" id="pauseScreen" hidden>
+      <div class="overlay-box">
+        <h2 data-i18n="paused">⏸ Pausa</h2>
+        <p class="keys">Toca o presiona P para continuar</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="rotate" id="rotate" hidden>
+    <div><span class="phone">📱</span><p data-i18n="rotate">Gira tu celular para jugar</p></div>
+  </div>
+
+  <!-- Footer info (small, below game) -->
+  <footer class="foot">
+    <span data-i18n="servedBy">Servido por</span>
+    <code id="host">…</code> · <span id="version">…</span>
+    <span>·</span> AWS User Group Piura
+  </footer>
+
+  <script src="game.js"></script>
+</body>
+</html>
