@@ -6,11 +6,12 @@
 En esta primera parte vas a:
 
 1. Preparar tu laptop (Git, GitHub, VS Code, Docker, AWS CLI).
-2. Crear tu **primera cuenta de AWS** con la **nueva experiencia de registro** (*Sign up for AWS (new)*) y el **Free plan**.
-3. Crear un **usuario IAM** para usar la AWS CLI de forma segura.
-4. Construir tu **primera imagen Docker** con el juego **Corre Piura 🌊** y ejecutarla en un contenedor.
+2. Conectarte a AWS con el usuario que el organizador preparó para ti.
+3. Construir tu **primera imagen Docker** con el juego **Corre Piura 🌊** y ejecutarla en un contenedor.
 
-Al terminar, tu juego estará corriendo en tu laptop y estarás listo para la [Parte 2: Del contenedor a la nube (ECR + ECS)](../workshop-piura-ecs/README.md).
+> 💡 **¿Quieres tu propia cuenta de AWS?** El organizador ya preparó una cuenta compartida para el workshop — no necesitas crear la tuya para participar. Si después del evento quieres seguir explorando AWS con tu propia cuenta y créditos gratis, sigue la guía [Crear tu cuenta de AWS](crea-tu-cuenta.md).
+
+Al terminar, tu juego estará corriendo en tu laptop y estarás listo para la [Parte 2: Del contenedor a la nube (ECR + ECS)](../workshop-ecs/README.md).
 
 ---
 
@@ -46,6 +47,28 @@ PARTE 1 — Tu laptop                    PARTE 2 — AWS · us-east-2 (Ohio)
 
 **¿Por qué `us-east-2`?** Es una de las regiones más completas de AWS, con todos los servicios que necesita el workshop, y tiene precios bajos. Al crear tu cuenta con la nueva experiencia desde Perú, AWS la asigna automáticamente.
 
+```mermaid
+flowchart LR
+    subgraph PARTE1["🖥️ Parte 1 — Tu laptop"]
+        CODE["📄 Código fuente\nNode.js + Express"]
+        IMG["🖼️ Imagen Docker\ncorre-piura:v1"]
+        CNT["📦 Contenedor local\nlocalhost:8080"]
+        CODE -->|docker build| IMG
+        IMG  -->|docker run| CNT
+    end
+
+    subgraph PARTE2["☁️ Parte 2 — AWS us-east-2 (Ohio)"]
+        ECR["🗄️ Amazon ECR\ncorre-piura-username"]
+        FARGATE["📦 ECS Fargate\ncorre-piura:v1\nIP pública :3000"]
+        CW["📊 CloudWatch\nlogs y métricas"]
+        ECR -->|docker pull| FARGATE
+        FARGATE -->|logs| CW
+    end
+
+    IMG -->|docker push| ECR
+    PLAYER["🧑‍💻 Jugadores"] -->|http://IP:3000| FARGATE
+```
+
 > 💡 En la **Parte 1** no tocas AWS — solo instalas herramientas y corres el contenedor en tu laptop. En la **Parte 2** es cuando llevas todo a la nube.
 
 ---
@@ -61,15 +84,14 @@ PARTE 1 — Tu laptop                    PARTE 2 — AWS · us-east-2 (Ohio)
   - [1.5 Docker Desktop / Docker Engine](#15-docker-desktop--docker-engine)
   - [1.6 AWS CLI v2](#16-aws-cli-v2)
   - [1.7 Checklist final](#17-checklist-final)
-- [2. Crear tu primera cuenta de AWS (nueva experiencia)](#2-crear-tu-primera-cuenta-de-aws-nueva-experiencia)
-- [3. Crear un usuario IAM para la AWS CLI](#3-crear-un-usuario-iam-para-la-aws-cli)
-- [4. Docker: conceptos básicos](#4-docker-conceptos-básicos)
-- [5. Manos a la obra: tu primera imagen](#5-manos-a-la-obra-tu-primera-imagen)
-- [6. Administrar contenedores](#6-administrar-contenedores)
-- [7. ¿Quieres cambiar el juego? Usa Kiro](#7-quieres-cambiar-el-juego-usa-kiro)
-- [8. Limpieza](#8-limpieza)
-- [9. Trucos para la consola de AWS](#9-trucos-para-la-consola-de-aws)
-- [10. Solución de problemas](#10-solución-de-problemas)
+- [2. Conectarte a AWS](#2-conectarte-a-aws)
+- [3. Docker: conceptos básicos](#3-docker-conceptos-básicos)
+- [4. Manos a la obra: tu primera imagen](#4-manos-a-la-obra-tu-primera-imagen)
+- [5. Administrar contenedores](#5-administrar-contenedores)
+- [6. ¿Quieres cambiar el juego? Usa Kiro](#6-quieres-cambiar-el-juego-usa-kiro)
+- [7. Limpieza](#7-limpieza)
+- [8. Trucos para la consola de AWS](#8-trucos-para-la-consola-de-aws)
+- [9. Solución de problemas](#9-solución-de-problemas)
 
 ---
 
@@ -128,7 +150,7 @@ git --version
 # git version 2.x.x
 ```
 
-Configura tu nombre y correo (los usarás en tus commits):
+Configura tu nombre y correo — usa exactamente el nombre y correo de tu cuenta de GitHub (los puedes ver en <https://github.com/settings/profile>):
 
 ```bash
 git config --global user.name "Tu Nombre"
@@ -248,180 +270,76 @@ code --version
 
 ---
 
-## 2. Crear tu primera cuenta de AWS (nueva experiencia)
+## 2. Conectarte a AWS
 
-Desde 2026, AWS tiene una **nueva experiencia de registro** llamada **Sign up for AWS (new)**. Es más simple que la anterior:
+El organizador del workshop creó un usuario IAM para ti. No necesitas crear una cuenta — solo iniciar sesión.
 
-- Puedes registrarte con tu correo o con una cuenta que ya tienes: **Google, GitHub, Apple o Amazon**.
-- **A la mayoría** de las personas no les piden tarjeta de crédito.
-- Te inscribe automáticamente en el **Free plan**: **USD 100 en créditos** al registrarte y **hasta USD 100 más** completando actividades, durante **hasta 6 meses** (o hasta que se acaben los créditos, lo que ocurra primero).
-- AWS crea tu **primer proyecto** con una configuración recomendada.
+> 💡 Si después del evento quieres tu propia cuenta de AWS con créditos gratis, sigue la guía [Crear tu cuenta de AWS](crea-tu-cuenta.md).
 
-> ⚠️ **Importante — correo nuevo:** si ese correo (o tú) ya tuvo una cuenta de AWS, **no** serás elegible para el Free plan ni para los créditos. Usa un correo que **nunca** se haya registrado en AWS.
+### 2.1 Datos que recibirás del organizador
 
-> ⚠️ **No hagas esto en tu cuenta Free plan:** unirte a una **AWS Organization** o configurar **AWS Control Tower** hace que pierdas los créditos del Free Tier.
+| Dato | Ejemplo |
+|---|---|
+| URL de la consola | `https://564102503701.signin.aws.amazon.com/console` |
+| Usuario | `cherrera` |
+| Contraseña temporal | (te la darán en el evento) |
 
-### 2.1 Ir a la página de registro
+### 2.2 Verificar acceso a la consola web
 
-1. Entra a <https://aws.amazon.com/> y haz clic en **Create an AWS Account** (*Crear una cuenta de AWS*).
-2. Elige la opción **Sign up for AWS (new)**.
-   - *Sign up for AWS (advanced)* es para casos con requisitos especiales (por ejemplo, cargas reguladas) y **no** es la que usaremos.
+1. Entra a la URL que te dio el organizador.
+2. Escribe tu usuario y contraseña.
+3. AWS te pedirá cambiar la contraseña — elige una que recuerdes.
+4. En la esquina superior derecha verifica que diga **Ohio**.
 
-![Página de registro: Sign up for AWS (new)](images/setup-10-signup-new.png)
-<!-- TODO imagen: página de registro mostrando las opciones "Sign up for AWS (new)" y "(advanced)" -->
+### 2.3 Configurar la AWS CLI con `aws login`
 
-### 2.2 Elegir cómo iniciar sesión
-
-3. Escribe tu **correo nuevo** **o** elige **Google / Apple / GitHub / Amazon**.
-   - Si eliges un proveedor externo, te enviará a esa página para autorizar y luego te traerá de vuelta a AWS.
-   - ⚠️ Si tu navegador ya tiene una sesión de Google abierta, se usará **esa** cuenta. Usa una ventana de incógnito si quieres usar otra.
-
-![Elegir método de registro](images/setup-11-signup-method.png)
-<!-- TODO imagen: pantalla para ingresar correo o elegir Google/Apple/GitHub/Amazon -->
-
-### 2.3 Tus datos
-
-4. Escribe tu **nombre** y haz clic en **Continue**.
-5. Ingresa el **código de verificación** que te llegó por correo.
-6. Crea una **contraseña**: entre 8 y 128 caracteres, con al menos 3 tipos de caracteres (mayúsculas, minúsculas, números, símbolos), y distinta a tu correo.
-
-![Código de verificación](images/setup-12-verify-email.png)
-<!-- TODO imagen: pantalla para ingresar el código de verificación enviado por correo -->
-
-### 2.4 Información de contacto
-
-7. Completa tu **información de contacto** (dirección, país, teléfono) y haz clic en **Continue**.
-
-> 🌎 **Dato clave:** en la nueva experiencia **no eliges la región**. AWS asigna la región de tu proyecto **según el país** de tu dirección de contacto, entre **US East (Ohio) `us-east-2`**, **Europe (Stockholm) `eu-north-1`** y **Asia Pacific (Sydney) `ap-southeast-2`**. Si cambias tu dirección después, la región **no cambia**. En este workshop usaremos **`us-east-2` (Ohio)**.
-
-![Información de contacto](images/setup-13-contact-info.png)
-<!-- TODO imagen: formulario de información de contacto -->
-
-### 2.5 (Solo si te lo piden) Método de pago
-
-8. En algunos casos AWS te pedirá una tarjeta para **verificar tu identidad**. Se hace una retención temporal de **USD 1** (o su equivalente) por 3 a 5 días. **No se te cobra** mientras sigas en el **Free plan**.
-
-![Verificación con tarjeta (opcional)](images/setup-14-payment-verification.png)
-<!-- TODO imagen: pantalla de verificación con tarjeta, solo si aparece -->
-
-### 2.6 ¡Listo! Tu primer proyecto
-
-9. AWS crea tu **primer proyecto** y te lleva a la **consola**. 🎉
-
-![Consola de AWS con el primer proyecto](images/setup-15-console-home.png)
-<!-- TODO imagen: consola de AWS recién creada mostrando el proyecto -->
-
-### 2.7 Revisar región, plan y créditos
-
-1. **Región del proyecto:** ve a **AWS Settings** (<https://settings.aws.com>) → **Project** → **Overview** → **Additional info**. Verifica que diga **US East (Ohio) / us-east-2**.
-2. **Plan y créditos:** en la consola, abre **Billing and Cost Management → Credits**. Deberías ver tus créditos del Free Tier.
-3. **Ganar USD 100 extra:** en la página de inicio de la consola, en el widget **Explore AWS**, filtra por **Earn AWS credits** y completa actividades (tienes 6 meses).
-4. En la esquina superior derecha de la consola, verifica que la región seleccionada sea **US East (Ohio)**.
-
-![AWS Settings: región del proyecto](images/setup-16-project-region.png)
-<!-- TODO imagen: AWS Settings > Project > Overview > Additional info con la región -->
-
-![Créditos del Free Tier](images/setup-17-credits.png)
-<!-- TODO imagen: Billing and Cost Management > Credits -->
-
-> 🔐 **Seguridad de tu login:** si te registraste con Google, GitHub, Apple o Amazon, activa la **verificación en dos pasos** en ese proveedor. <!-- ⚠️ POR VALIDAR: dónde se activa la MFA para logins con correo/contraseña en la nueva experiencia -->
-
----
-
-## 3. Crear un usuario IAM para la AWS CLI
-
-La AWS CLI necesita credenciales. Vamos a crear un **usuario IAM** que **solo** se usará desde la terminal y que tiene **únicamente** los permisos que necesita el workshop.
-
-### 3.1 Crear la policy del workshop
-
-> 📌 **Si compartes cuenta con otros estudiantes**, el administrador ya creó la policy y tu usuario IAM. Salta directamente al paso [3.3 Crear la access key](#33-crear-la-access-key).
-
-1. En la consola busca **IAM** → **Policies** → **Create policy**.
-2. Elige la pestaña **JSON**, borra lo que haya y pega el contenido de [`iam/workshop-piura-scoped-policy.json`](iam/workshop-piura-scoped-policy.json).
-3. Haz clic en **Next**. En **Policy name** escribe: `WorkshopPiuraScopedPolicy`.
-4. Haz clic en **Create policy**.
-
-![Crear policy con JSON](images/setup-20-iam-create-policy.png)
-<!-- TODO imagen: IAM > Policies > Create policy, pestaña JSON con la policy pegada -->
-
-<details>
-<summary>📖 ¿Qué permisos da esta policy?</summary>
-
-| Permiso | Alcance | Para qué |
-|---|---|---|
-| `ecr:GetAuthorizationToken` | Cualquier recurso | Hacer login en ECR con `docker login` |
-| Acciones de ECR (push/pull/create/delete) | Solo repositorios que terminen en `-<username>` | Publicar y gestionar tu imagen |
-| Acciones de ECS (cluster/task-def/service) | Solo recursos que terminen en `-<username>` | Desplegar tu contenedor |
-| `ec2:Describe*` | Cualquier recurso (solo lectura) | Ver la VPC y subnets disponibles |
-| Crear/modificar/eliminar Security Groups | Solo SGs con tag `Name` = `*-<username>` | Crear tu firewall |
-| `logs:*` sobre el log group | Solo `/ecs/*-<username>` | Ver los logs de tu contenedor |
-| `cloudwatch:*` sobre dashboards | Solo dashboards que terminen en `-<username>` | Crear tu dashboard |
-| `iam:CreateRole` / `iam:PassRole` | Solo `ecsTaskExecutionRole-<username>` | Crear el rol que permite a ECS bajar la imagen y escribir logs |
-| `iam:CreateServiceLinkedRole` | Solo para ECS y autoscaling | Roles internos que AWS crea la primera vez |
-
-La variable `${aws:username}` en la policy se reemplaza automáticamente por el nombre del usuario IAM que ejecuta la acción — así cada estudiante solo puede tocar sus propios recursos.
-
-</details>
-
-### 3.2 Crear el usuario
-
-1. **IAM** → **Users** → **Create user**.
-2. **User name:** el nombre de usuario del estudiante (p.ej. `cherrera`). Debe ser corto, en minúsculas y sin espacios — ese mismo nombre se usará como sufijo en todos los recursos.
-3. Marca **Provide user access to the AWS Management Console** si el estudiante usará la consola web. Elige **Custom password** y asigna una contraseña temporal.
-4. **Permissions options:** elige **Attach policies directly**, busca `WorkshopPiuraScopedPolicy` y márcala. Haz clic en **Next**.
-5. Haz clic en **Create user**.
-
-![Crear usuario IAM](images/setup-21-iam-create-user.png)
-<!-- TODO imagen: IAM > Users > Create user, paso de permisos con WorkshopPiuraPolicy marcada -->
-
-### 3.3 Crear la access key
-
-1. Abre el usuario → pestaña **Security credentials**.
-2. En **Access keys** → **Create access key**.
-3. **Use case:** **Command Line Interface (CLI)**. Marca la confirmación y haz clic en **Next** → **Create access key**.
-4. Haz clic en **Download .csv file** y guárdalo en un lugar seguro.
-
-![Crear access key](images/setup-22-iam-access-key.png)
-<!-- TODO imagen: pantalla de Create access key con el caso de uso CLI -->
-
-> 🚨 **Tus access keys son como la llave de tu casa.** Nunca las subas a GitHub, no las compartas en el chat del evento ni les tomes foto. Al terminar el workshop, **desactívalas o elimínalas**.
-
-### 3.4 Configurar la AWS CLI
+En lugar de access keys, usamos `aws login` — credenciales temporales que se renuevan automáticamente y nunca se guardan en un archivo de texto.
 
 ```bash
-aws configure
+aws login --profile workshop
 ```
 
-```text
-AWS Access Key ID [None]: AKIA................
-AWS Secret Access Key [None]: ........................................
-Default region name [None]: us-east-2
-Default output format [None]: json
-```
+Esto abre el navegador. Ingresa con el mismo usuario y contraseña del paso anterior. Cuando el navegador diga "Login successful", vuelve a la terminal.
+
+> 🔐 **¿Por qué `aws login` en vez de access keys?** Las access keys son credenciales permanentes que pueden filtrarse si se suben a GitHub por error. Con `aws login` las credenciales duran horas, no para siempre — si alguien las obtiene, expiran solas.
 
 **✅ Verifica:**
 
 ```bash
-aws sts get-caller-identity
+aws sts get-caller-identity --profile workshop
 ```
-
-Deberías ver algo así:
 
 ```json
 {
-    "UserId": "AIDA................",
-    "Account": "123456789012",
-    "Arn": "arn:aws:iam::123456789012:user/cherrera"
+    "UserId": "AIDA...",
+    "Account": "564102503701",
+    "Arn": "arn:aws:iam::564102503701:user/cherrera"
 }
 ```
 
-El campo `Arn` termina en tu nombre de usuario (p.ej. `cherrera`). Ese nombre es el sufijo que usarás en todos los recursos de la Parte 2.
+Configura la región y deja `workshop` como perfil activo en tu terminal:
 
-> 💡 **Alternativa sin access keys:** la nueva experiencia también permite iniciar sesión en la CLI con `aws login` (AWS CLI 2.32.0 o superior), usando credenciales temporales. En este workshop usamos el usuario IAM para que el flujo sea el mismo en todas las laptops.
+```bash
+aws configure set region us-east-2 --profile workshop
+aws configure set output json --profile workshop
+export AWS_PROFILE=workshop
+```
+
+> 💡 Con `AWS_PROFILE` definido, ya no necesitas escribir `--profile` en cada comando. **Si cierras la terminal, vuelve a ejecutar** `export AWS_PROFILE=workshop`. Si pasan horas y la sesión expira, repite `aws login --profile workshop`.
+
+**✅ Verifica la región:**
+
+```bash
+aws configure get region --profile workshop
+# us-east-2
+```
 
 ---
 
-## 4. Docker: conceptos básicos
+## 3. Docker: conceptos básicos
+
+### 😩 "It works on my machine"
+: conceptos básicos
 
 ### 😩 "It works on my machine"
 
@@ -468,10 +386,15 @@ flowchart LR
 ### 5.1 Descargar el código
 
 ```bash
-git clone <URL_DEL_REPO>
-cd <NOMBRE_DEL_REPO>/workshop-piura-ecs/app
+git clone https://github.com/carotechie/workshop-aws-docker-setup
+cd workshop-aws-docker-setup
 ```
-<!-- TODO: reemplazar <URL_DEL_REPO> y <NOMBRE_DEL_REPO> por el repositorio de GitHub del workshop -->
+
+Luego, para la Parte 2 también necesitarás:
+
+```bash
+git clone https://github.com/carotechie/workshop-ecs
+```
 
 Ábrelo en VS Code:
 
@@ -729,11 +652,11 @@ Muchos recursos tienen un indicador de estado. Si acabas de crear el cluster y l
 | WSL 2 no se instala | Activa la virtualización en la BIOS y ejecuta `wsl --update` en PowerShell como administrador. |
 | `npm ci` falla en el build | Revisa tu conexión a internet; el build descarga dependencias desde npm. |
 | `aws: command not found` | Reabre la terminal. En Windows, verifica que el instalador MSI haya terminado bien. |
-| `InvalidClientTokenId` en `aws sts get-caller-identity` | Copiaste mal la access key. Ejecuta `aws configure` de nuevo. |
+| `InvalidClientTokenId` en `aws sts get-caller-identity` | Tu sesión expiró o usas otro perfil. Ejecuta `aws login --profile workshop` y `export AWS_PROFILE=workshop`. |
 | El correo "ya está registrado" en AWS | Ese correo ya se usó en AWS: usa uno nuevo para ser elegible al Free plan. |
 
 ---
 
-➡️ **Siguiente:** [Parte 2 — Del contenedor a la nube con Amazon ECR y ECS](../workshop-piura-ecs/README.md)
+➡️ **Siguiente:** [Parte 2 — Del contenedor a la nube con Amazon ECR y ECS](../workshop-ecs/README.md)
 
 #AWSUserGroupPiura #AWSCommunity #Docker #Containers
