@@ -14,6 +14,42 @@ Al terminar, tu juego estará corriendo en tu laptop y estarás listo para la [P
 
 ---
 
+## 🗺️ ¿Qué vamos a construir en las dos partes?
+
+Antes de instalar nada, aquí está el panorama completo de lo que vas a tener al terminar ambas partes del workshop:
+
+```
+PARTE 1 — Tu laptop                    PARTE 2 — AWS · us-east-2 (Ohio)
+─────────────────────────────          ──────────────────────────────────────────
+                                       ┌──────────────────────────────────────┐
+  📄 Código fuente                     │                                      │
+  (Node.js + Express)                  │  ┌──────────┐    ┌────────────────┐  │
+       │                               │  │  Amazon  │    │ Amazon ECS     │  │
+       │ docker build                  │  │   ECR    │───▶│ + Fargate      │  │
+       ▼                               │  │          │    │                │  │
+  🖼️  Imagen Docker    docker push ──▶ │  │ corre-   │    │ corre-piura:v1 │  │
+  corre-piura:v1                       │  │ piura-   │    │ IP :3000       │  │
+                                       │  │ username │    └───────┬────────┘  │
+  📦 Contenedor local                  │  └──────────┘            │ logs      │
+  localhost:8080                       │                           ▼           │
+       │                               │              ┌───────────────────┐   │
+       │ ¡ya funciona!                 │              │ Amazon CloudWatch │   │
+       ▼                               │              │ /ecs/corre-piura  │   │
+  🌐 http://localhost:8080             │              │ -username         │   │
+                                       │              └───────────────────┘   │
+                                       └──────────────────────────────────────┘
+                                                        ▲
+                                              🧑‍💻 http://<IP>:3000
+```
+
+**Región:** todo el trabajo en AWS ocurre en **US East (Ohio) `us-east-2`**. Esta región es la que la nueva experiencia de AWS asigna a cuentas creadas desde Perú, y es donde están los servicios que usaremos: ECR, ECS Fargate y CloudWatch.
+
+**¿Por qué `us-east-2`?** Es una de las regiones más completas de AWS, con todos los servicios que necesita el workshop, y tiene precios bajos. Al crear tu cuenta con la nueva experiencia desde Perú, AWS la asigna automáticamente.
+
+> 💡 En la **Parte 1** no tocas AWS — solo instalas herramientas y corres el contenedor en tu laptop. En la **Parte 2** es cuando llevas todo a la nube.
+
+---
+
 ## 📑 Contenido
 
 - [0. Antes de empezar](#0-antes-de-empezar)
@@ -30,8 +66,10 @@ Al terminar, tu juego estará corriendo en tu laptop y estarás listo para la [P
 - [4. Docker: conceptos básicos](#4-docker-conceptos-básicos)
 - [5. Manos a la obra: tu primera imagen](#5-manos-a-la-obra-tu-primera-imagen)
 - [6. Administrar contenedores](#6-administrar-contenedores)
-- [7. Limpieza](#7-limpieza)
-- [8. Solución de problemas](#8-solución-de-problemas)
+- [7. ¿Quieres cambiar el juego? Usa Kiro](#7-quieres-cambiar-el-juego-usa-kiro)
+- [8. Limpieza](#8-limpieza)
+- [9. Trucos para la consola de AWS](#9-trucos-para-la-consola-de-aws)
+- [10. Solución de problemas](#10-solución-de-problemas)
 
 ---
 
@@ -590,7 +628,50 @@ docker run -d --name corre-piura-v2 -p 8081:3000 -e APP_VERSION=v2 corre-piura:v
 
 ---
 
-## 7. Limpieza
+## 7. ¿Quieres cambiar el juego? Usa Kiro
+
+El juego **Corre Piura** está en `public/game.js`. Puedes modificarlo sin saber JavaScript — Kiro puede hacerlo por ti.
+
+### ¿Qué es Kiro?
+
+Kiro es un asistente de desarrollo con IA que entiende tu código y hace cambios concretos. No tienes que explicarle la estructura del proyecto; la lee solo.
+
+### Cómo usarlo
+
+1. Abre la carpeta `app/` en VS Code: `code .`
+2. Abre Kiro desde la barra lateral (ícono de Kiro) o con `Cmd+Shift+K` (macOS) / `Ctrl+Shift+K` (Windows/Linux).
+3. Escribe lo que quieres cambiar en lenguaje natural.
+
+### Ideas de cambios para probar
+
+```
+"Cambia la gravedad del juego para que los saltos sean más lentos y flotantes"
+
+"Agrega un nuevo obstáculo al juego que sea una ola del río"
+
+"Cambia el personaje principal para que se llame Valentina en lugar de Carolina"
+
+"Haz que los mangos valgan 20 puntos en lugar de 10"
+
+"Cambia el color de fondo del juego a un tono de atardecer piurano"
+```
+
+### ¿Por qué funciona bien para el workshop?
+
+- Los cambios en `game.js` no afectan el servidor ni el Dockerfile — el juego es 100% frontend.
+- Después de cada cambio solo necesitas reconstruir la imagen y volver a correr el contenedor:
+
+```bash
+docker rm -f corre-piura
+docker build -t corre-piura:v2 .
+docker run -d --name corre-piura -p 8080:3000 -e APP_VERSION=v2 corre-piura:v2
+```
+
+- Luego en la Parte 2 subes esa versión modificada a ECR y la despliegas en Fargate — el mismo flujo, con tu propio juego.
+
+---
+
+## 8. Limpieza
 
 ```bash
 docker rm -f corre-piura corre-piura-v2
@@ -600,7 +681,45 @@ docker rm -f corre-piura corre-piura-v2
 
 ---
 
-## 8. Solución de problemas
+## 9. Trucos para la consola de AWS
+
+La consola de AWS tiene funciones que mucha gente no usa. Estos trucos te ahorran tiempo en el workshop y en el día a día.
+
+### 🔍 Barra de búsqueda global (`/` o `Alt+S`)
+
+Desde cualquier página, presiona `/` o `Alt+S` para buscar cualquier servicio, recurso o acción. No necesitas navegar por los menús.
+
+### ⭐ Favoritos en la barra superior
+
+Haz clic en el ⭐ junto al nombre de cualquier servicio para fijarlo en la barra superior. Durante el workshop fija: **ECR, ECS, CloudWatch, IAM**.
+
+### 🕐 CloudShell — una terminal en el navegador
+
+Haz clic en el ícono de terminal `>_` en la barra superior para abrir **AWS CloudShell**: una terminal con la AWS CLI ya configurada con tus credenciales. No necesitas instalar nada. Útil si olvidaste configurar la CLI en tu laptop.
+
+### 📌 Selector de región — siempre visible
+
+La región activa aparece en la esquina superior derecha. **Un error muy común es estar en la región equivocada** y no encontrar los recursos. Para el workshop siempre debe decir **Ohio**.
+
+### 🔔 Notificaciones y errores
+
+La campana 🔔 y el ícono de alerta en la barra superior muestran errores recientes de la consola. Si algo falla sin mensaje claro, revisa ahí primero.
+
+### 📋 Copiar ARNs con un clic
+
+En la mayoría de los recursos, al pasar el cursor sobre el ARN o el ID aparece un ícono de copiar. Úsalo en lugar de seleccionar el texto — evita errores de espacios.
+
+### 🏷️ Resource Groups & Tag Editor
+
+**Resource Groups & Tag Editor** → **Tag Editor** → busca por región y tipo de recurso. Te muestra todos los recursos con su tag `Name`, útil para encontrar exactamente cuáles son los tuyos cuando compartes cuenta con otros estudiantes.
+
+### ⌚ Verificar que un recurso ya está activo
+
+Muchos recursos tienen un indicador de estado. Si acabas de crear el cluster y la task definition no lo ve todavía, espera 10 segundos y recarga. La consola no siempre se actualiza sola.
+
+---
+
+## 10. Solución de problemas
 
 | Problema | Solución |
 |---|---|
