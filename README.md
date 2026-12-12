@@ -218,6 +218,61 @@ docker run --rm hello-world
 
 Si ves el mensaje **"Hello from Docker!"**, ¡Docker funciona! 🎉
 
+### 🛠️ Windows: Docker Desktop no arranca (ya ejecuté lo que Docker me indicó)
+
+Haz estos pasos **en orden** y prueba Docker después de cada uno. Todos los comandos se escriben en **PowerShell como administrador** (clic derecho en el menú Inicio → *Terminal (Administrador)*).
+
+**Paso 1 — Revisa tu versión de Windows y de WSL**
+
+```powershell
+winver
+wsl --status
+wsl --version
+```
+
+Necesitas **Windows 10 versión 2004 (compilación 19041) o superior**, o Windows 11. Si `wsl` dice que no se reconoce el comando, salta al paso 2.
+
+**Paso 2 — Activa las dos funciones de Windows que Docker necesita**
+
+```powershell
+dism.exe /online /enable-feature /featurename:Microsoft-Windows-Subsystem-Linux /all /norestart
+dism.exe /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart
+```
+
+**Reinicia la laptop** (este reinicio es obligatorio, aunque Windows no lo pida).
+
+**Paso 3 — Actualiza WSL y fija la versión 2**
+
+```powershell
+wsl --update
+wsl --set-default-version 2
+wsl --shutdown
+```
+
+**Paso 4 — Vuelve a abrir Docker Desktop**
+
+Ciérralo del todo (ícono de la ballena junto al reloj → clic derecho → **Quit Docker Desktop**), ábrelo de nuevo con clic derecho → **Ejecutar como administrador** y espera a que diga **"Engine running"** (puede tardar 1–2 minutos la primera vez).
+
+**Paso 5 — Comprueba**
+
+```powershell
+docker version
+docker run --rm hello-world
+```
+
+**Si sigue fallando, mira qué error muestra:**
+
+| Mensaje | Qué hacer |
+|---|---|
+| `Virtualization support not detected` / `Hardware assisted virtualization ... disabled` | La virtualización está apagada en la BIOS. Reinicia, entra a la BIOS/UEFI (suele ser **F2**, **F10**, **Supr** o **Esc**) y activa **Intel VT-x / Virtualization Technology** o **AMD SVM / SVM Mode**. |
+| `WSL 2 installation is incomplete` / `wsl.exe --update` | Repite los pasos 2 y 3 y reinicia. |
+| `Docker Desktop starting...` y nunca termina | `wsl --shutdown`, cierra Docker Desktop y ábrelo como administrador. |
+| `error during connect ... dockerDesktopLinuxEngine` | Docker está cerrado: ábrelo y espera a **Engine running**. Luego ejecuta `docker context use desktop-linux`. |
+| Tu Windows es **Home** y quieres usar Hyper-V | Hyper-V no existe en Home: usa WSL 2 (pasos 2 y 3). En Windows **Pro**, también puedes activarlo con `Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All` y reiniciar. |
+| Tu laptop es de la empresa y no tienes permisos de administrador | Pide apoyo al organizador. Mientras tanto, junto a un compañero puedes seguir la Parte 2 con la imagen que construya su laptop. |
+
+**Último recurso (borra las imágenes y contenedores locales de Docker, no tus archivos):** abre Docker Desktop → ícono de bug 🐞 **Troubleshoot** → **Clean / Purge data**, o desde PowerShell: `wsl --unregister docker-desktop` y vuelve a abrir Docker Desktop.
+
 > 💡 **Docker Desktop y licencias:** es gratis para uso personal, educativo y para empresas pequeñas. Revisa los términos en docker.com si lo usarás en una empresa grande.
 
 ### 1.6 AWS CLI v2
@@ -669,7 +724,7 @@ Muchos recursos tienen un indicador de estado. Si acabas de crear el cluster y l
 | `Cannot connect to the Docker daemon` | Docker Desktop no está abierto. Ábrelo y espera a que diga **Engine running**. |
 | `port is already allocated` | El puerto 8080 está en uso. Usa otro: `-p 8090:3000`. |
 | `docker: command not found` (Windows) | Cierra y vuelve a abrir Git Bash después de instalar Docker Desktop. |
-| WSL 2 no se instala | Activa la virtualización en la BIOS y ejecuta `wsl --update` en PowerShell como administrador. |
+| Docker Desktop no arranca en Windows / WSL 2 no se instala | Sigue la sección [🛠️ Windows: Docker Desktop no arranca](#️-windows-docker-desktop-no-arranca-ya-ejecuté-lo-que-docker-me-indicó) en 1.5. |
 | `npm ci` falla en el build | Revisa tu conexión a internet; el build descarga dependencias desde npm. |
 | `aws: command not found` | Reabre la terminal. En Windows, verifica que el instalador MSI haya terminado bien. |
 | `InvalidClientTokenId` en `aws sts get-caller-identity` | Tu sesión expiró o usas otro perfil. Ejecuta `aws login --profile workshop` y `export AWS_PROFILE=workshop`. |
